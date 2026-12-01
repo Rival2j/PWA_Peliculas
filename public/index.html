@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Películas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div>
+        <h1>Catálogo Peliculas</h1>
+      </div>
+      <button id="refreshBtn" class="btn btn-ghost" type="button">Actualizar</button>
+    </header>
+
+    <section class="panel form-panel">
+      <div class="panel-head">
+        <h2 id="formTitle">Nueva película</h2>
+      </div>
+      <form id="movieForm" class="form">
+        <input type="hidden" id="movieId">
+        <label>
+          <span>Nombre</span>
+          <input id="nombre" name="nombre" type="text" required>
+        </label>
+        <label>
+          <span>Director</span>
+          <input id="director" name="director" type="text" required>
+        </label>
+        <label>
+          <span>Duración (min)</span>
+          <input id="duracion" name="duracion" type="number"  required>
+        </label>
+        <label>
+          <span>Año</span>
+          <input id="año" name="año" type="number" required>
+        </label>
+        <label>
+          <span>Calificación</span>
+          <input id="calificacion" name="calificacion" type="number" required>
+        </label>
+        <label class="full">
+          <span>Imagen (URL)</span>
+          <input id="imagen" name="imagen" type="url" required>
+        </label>
+        <div class="actions full">
+          <button class="btn" type="submit" id="submitBtn">Guardar</button>
+          <button class="btn btn-ghost hidden" type="button" id="cancelBtn">Cancelar</button>
+        </div>
+      </form>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Películas</h2>
+        <p id="count" class="muted"></p>
+      </div>
+      <div id="movies" class="grid"></div>
+    </section>
+  </main>
+
+  <template id="movieTemplate">
+    <article class="card">
+      <img class="poster" alt="">
+      <div class="card-body">
+        <div class="card-top">
+          <h3 class="title"></h3>
+          <span class="score"></span>
+        </div>
+        <p class="meta"></p>
+        <p class="director muted"></p>
+        <div class="card-actions">
+          <button class="btn btn-small btn-ghost edit-btn" type="button">Editar</button>
+          <button class="btn btn-small btn-danger delete-btn" type="button">Eliminar</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
