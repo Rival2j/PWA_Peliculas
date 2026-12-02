@@ -1,9 +1,10 @@
 const express = require('express');
+const path = require('path');
 const app = express();
 
 // Middleware para recibir json 
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // ID 
 let siguienteId = 3;
@@ -32,11 +33,11 @@ let peliculas = [
 ];
 
 // READ ruta base
-app.get('/',(req,res)=>{
-  res.status(200).json({
-    mensaje: 'Bienvenido a API Peliculas'
-  });
-});	
+// app.get('/',(req,res)=>{
+//   res.status(200).json({
+//     mensaje: 'Bienvenido a API Peliculas'
+//   });
+// });	
 
 // READ obtener todas las peliculas
 app.get('/peliculas',(req,res)=>{
@@ -120,6 +121,10 @@ app.delete('/peliculas/:id',(req,res)=>{
 });
 
 // Iniciar servidor
-app.listen(3000,() =>{
-  console.log('servidor activo en http://localhost:3000')
-});
+if (require.main === module) {
+  app.listen(3000, () => {
+    console.log('servidor activo en http://localhost:3000');
+  });
+}
+
+module.exports = app;
