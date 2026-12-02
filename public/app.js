@@ -1,90 +1,105 @@
 const API = '/peliculas';
 
-const form = document.getElementById('movieForm');
-const moviesEl = document.getElementById('movies');
-const template = document.getElementById('movieTemplate');
-const statusEl = document.getElementById('status');
-const countEl = document.getElementById('count');
-const formTitle = document.getElementById('formTitle');
-const formHint = document.getElementById('formHint');
-const submitBtn = document.getElementById('submitBtn');
-const cancelBtn = document.getElementById('cancelBtn');
-const refreshBtn = document.getElementById('refreshBtn');
-const movieId = document.getElementById('movieId');
+const $ = (id) => document.getElementById(id);
 
-const fields = ['nombre', 'director', 'duracion', 'imagen', 'año', 'calificacion'];
+const form = $('movieForm');
+const movieId = $('movieId');
+const formTitle = $('formTitle');
+const submitBtn = $('submitBtn');
+const cancelBtn = $('cancelBtn');
+const refreshBtn = $('refreshBtn');
+const statusEl = $('status');
+const countEl = $('count');
+const moviesEl = $('movies');
+const template = $('movieTemplate');
+
+const fields = ['nombre', 'director', 'duracion', 'año', 'calificacion', 'imagen'];
+const numericFields = ['duracion', 'año', 'calificacion'];
+
+/* ===== Utilidades ===== */
 
 function setStatus(message, type = '') {
   statusEl.textContent = message;
-  statusEl.className = `status ${type}`.trim();
+  statusEl.className = 'status ' + type;
 }
 
+// Hace la petición y lanza un error si el servidor responde mal
+async function request(url, options) {
+  const res = await fetch(url, options);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.mensaje || 'Ocurrió un error');
+  return data;
+}
+
+/* ===== Formulario ===== */
+
 function getPayload() {
-  return {
-    nombre: document.getElementById('nombre').value.trim(),
-    director: document.getElementById('director').value.trim(),
-    duracion: Number(document.getElementById('duracion').value),
-    imagen: document.getElementById('imagen').value.trim(),
-    año: Number(document.getElementById('año').value),
-    calificacion: Number(document.getElementById('calificacion').value),
-  };
+  const payload = {};
+  for (const field of fields) {
+    const value = $(field).value.trim();
+    payload[field] = numericFields.includes(field) ? Number(value) : value;
+  }
+  return payload;
+}
+
+// Cambia el formulario entre "Nueva película" y "Editar película"
+function setMode(editing) {
+  formTitle.textContent = editing ? 'Editar película' : 'Nueva película';
+  submitBtn.textContent = editing ? 'Actualizar' : 'Guardar';
+  cancelBtn.classList.toggle('hidden', !editing);
 }
 
 function resetForm() {
   form.reset();
   movieId.value = '';
-  formTitle.textContent = 'Nueva película';
-  formHint.textContent = 'Completa los campos y guarda.';
-  submitBtn.textContent = 'Guardar';
-  cancelBtn.classList.add('hidden');
+  setMode(false);
 }
 
 function fillForm(movie) {
   movieId.value = movie.id;
-  for (const field of fields) document.getElementById(field).value = movie[field] ?? '';
-  formTitle.textContent = 'Editar película';
-  formHint.textContent = `Editando: ${movie.nombre}`;
-  submitBtn.textContent = 'Actualizar';
-  cancelBtn.classList.remove('hidden');
+  for (const field of fields) $(field).value = movie[field] ?? '';
+  setMode(true);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* ===== Tarjetas ===== */
+
 function movieCard(movie) {
-  const node = template.content.firstElementChild.cloneNode(true);
-  const img = node.querySelector('.poster');
+  const card = template.content.firstElementChild.cloneNode(true);
+
+  const img = card.querySelector('.poster');
   img.src = movie.imagen;
   img.alt = movie.nombre;
   img.onerror = () => { img.style.opacity = '0.25'; };
 
-  node.querySelector('.title').textContent = movie.nombre;
-  node.querySelector('.score').textContent = `★ ${movie.calificacion}`;
-  node.querySelector('.meta').textContent = `${movie.año} · ${movie.duracion} min`;
-  node.querySelector('.director').textContent = movie.director;
+  card.querySelector('.title').textContent = movie.nombre;
+  card.querySelector('.score').textContent = `★ ${movie.calificacion}`;
+  card.querySelector('.meta').textContent = `${movie.año} · ${movie.duracion} min`;
+  card.querySelector('.director').textContent = movie.director;
 
-  node.querySelector('.edit-btn').addEventListener('click', () => fillForm(movie));
-  node.querySelector('.delete-btn').addEventListener('click', () => removeMovie(movie.id));
-  return node;
+  card.querySelector('.edit-btn').onclick = () => fillForm(movie);
+  card.querySelector('.delete-btn').onclick = () => removeMovie(movie.id);
+  return card;
 }
+
+/* ===== Acciones con el servidor ===== */
 
 async function loadMovies() {
   setStatus('Cargando...');
   try {
-    const res = await fetch(API);
-    const data = await res.json();
+    const data = await request(API);
     const list = data.datos || [];
-    moviesEl.innerHTML = '';
-    countEl.textContent = `${list.length} película${list.length === 1 ? '' : 's'}`;
 
-    if (!list.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty';
-      empty.textContent = 'No hay películas.';
-      moviesEl.appendChild(empty);
+    countEl.textContent = `${list.length} película${list.length === 1 ? '' : 's'}`;
+    moviesEl.replaceChildren();
+
+    if (list.length === 0) {
+      moviesEl.innerHTML = '<p class="empty">No hay películas.</p>';
     } else {
-      for (const movie of list) moviesEl.appendChild(movieCard(movie));
+      list.forEach((movie) => moviesEl.appendChild(movieCard(movie)));
     }
     setStatus('');
-  } catch (err) {
+  } catch {
     setStatus('No se pudo cargar la lista. Verifica que el servidor esté activo.', 'error');
   }
 }
@@ -92,41 +107,37 @@ async function loadMovies() {
 async function removeMovie(id) {
   if (!confirm('¿Eliminar esta película?')) return;
   try {
-    const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.mensaje || 'Error al eliminar');
-    if (String(movieId.value) === String(id)) resetForm();
+    const data = await request(`${API}/${id}`, { method: 'DELETE' });
+    if (movieId.value === String(id)) resetForm();
     setStatus(data.mensaje || 'Película eliminada.', 'ok');
-    await loadMovies();
+    loadMovies();
   } catch (err) {
     setStatus(err.message, 'error');
   }
 }
 
-form.addEventListener('submit', async (e) => {
+async function saveMovie(e) {
   e.preventDefault();
   const id = movieId.value;
-  const payload = getPayload();
-  const url = id ? `${API}/${id}` : API;
-  const method = id ? 'PUT' : 'POST';
 
   setStatus(id ? 'Actualizando...' : 'Guardando...');
   try {
-    const res = await fetch(url, {
-      method,
+    const data = await request(id ? `${API}/${id}` : API, {
+      method: id ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(getPayload()),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.mensaje || 'Error al guardar');
-    setStatus(data.mensaje || 'Guardado.', 'ok');
     resetForm();
-    await loadMovies();
+    setStatus(data.mensaje || 'Guardado.', 'ok');
+    loadMovies();
   } catch (err) {
     setStatus(err.message, 'error');
   }
-});
+}
 
+/* ===== Eventos ===== */
+
+form.addEventListener('submit', saveMovie);
 cancelBtn.addEventListener('click', resetForm);
 refreshBtn.addEventListener('click', loadMovies);
 
