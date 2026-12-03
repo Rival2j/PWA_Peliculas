@@ -1,4 +1,4 @@
-const API = '/peliculas';
+const API = 'https://pwa-peliculas.vercel.app/peliculas';
 
 const $ = (id) => document.getElementById(id);
 
